@@ -74,6 +74,33 @@ class EndToEndTestCase(unittest.TestCase):
         self.assertEqual(self.runNios(userInput=source), "REPL mode\n2\n1\ninner\nouter\n")
 
 
+    def testForScopeAndOptionalClauses(self):
+        source = (
+            "let i = 5; for (let i = 0; i < 2; i = i + 1) show i; show i;\n"
+            "for (i = 2; i; ) { show i; i = i - 1; }\n"
+        )
+        self.assertEqual(self.runNios(userInput=source), "REPL mode\n0\n1\n5\n2\n1\n")
+
+
+    def testForDesugaring(self):
+        source = "for (;;) show 1;\nfor (let i = 1; i; i = 0) show i;\n"
+        expected = (
+            "REPL mode\n(while true (show 1))\n"
+            "(block (let i 1) (while i (block (show i) (expr (= i 0)))))\n"
+        )
+        self.assertEqual(self.runNios(("-p",), source), expected)
+
+
+    def testForParentheses(self):
+        source = "for true;\nfor (; false; 1 show 2;\n"
+        expected = (
+            "REPL mode\n"
+            "[line 1] Error at 'true': Expected '(' after 'for'.\n"
+            "[line 1] Error at 'show': Expected ')' after for clauses.\n"
+        )
+        self.assertEqual(self.runNios(userInput=source), expected)
+
+
     def testControlFlowSyntaxErrors(self):
         source = (
             "if (true) let x = 1;\n"

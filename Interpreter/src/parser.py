@@ -3,9 +3,10 @@
 #program       -> declaration* EOF ;
 #declaration   -> letDecl | statement ;
 #letDecl       -> "let" LABEL ("=" expression)? ";" ;
-#statement     -> ifStmt | whileStmt | showStmt | block | expressionStmt ;
+#statement     -> ifStmt | whileStmt | forStmt | showStmt | block | expressionStmt ;
 #ifStmt        -> "if" "(" expression ")" statement ("else" statement)? ;
 #whileStmt     -> "while" "(" expression ")" statement ;
+#forStmt       -> "for" "(" (letDecl | expressionStmt | ";") expression? ";" expression? ")" statement ;
 #showStmt      -> "show" expression ";" ;
 #block         -> "{" declaration* "}" ;
 #expressionStmt -> expression ";" ;
@@ -67,7 +68,7 @@ class Parser:
             if self.checkSymbols("LEFT_BRACE", "RIGHT_BRACE"):
                 return
 
-            if token.type == "KEYWORD" and token.keyword in ("SHOW", "LET", "IF", "WHILE"):
+            if token.type == "KEYWORD" and token.keyword in ("SHOW", "LET", "IF", "WHILE", "FOR"):
                 return
 
             self.advance()
@@ -104,6 +105,9 @@ class Parser:
             condition = self.condition("while")
             return WhileStatement(condition, self.statement())
 
+        if self.matchKeyword("FOR"):
+            return self.forStatement()
+
         if self.matchKeyword("SHOW"):
             return self.showStatement()
 
@@ -126,6 +130,36 @@ class Parser:
         if not self.matchSymbols("RIGHT_PAREN"):
             raise self.error(f"Expected ')' after {keyword} condition.")
         return condition
+
+    def forStatement(self):
+        if not self.matchSymbols("LEFT_PAREN"):
+            raise self.error("Expected '(' after 'for'.")
+
+        initializer = None
+        if self.matchKeyword("LET"):
+            initializer = self.letDeclaration()
+        elif not self.matchSymbols("SEMICOLON"):
+            initializer = self.expressionStatement()
+
+        condition = Literal(True)
+        if not self.checkSymbols("SEMICOLON"):
+            condition = self.expression()
+        if not self.matchSymbols("SEMICOLON"):
+            raise self.error("Expected ';' after for condition.")
+
+        increment = None
+        if not self.checkSymbols("RIGHT_PAREN"):
+            increment = self.expression()
+        if not self.matchSymbols("RIGHT_PAREN"):
+            raise self.error("Expected ')' after for clauses.")
+
+        body = self.statement()
+        if increment is not None:
+            body = BlockStatement([body, ExpressionStatement(increment)])
+        loop = WhileStatement(condition, body)
+        if initializer is not None:
+            return BlockStatement([initializer, loop])
+        return loop
 
     def showStatement(self):
         expression = self.expression()

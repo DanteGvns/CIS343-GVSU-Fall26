@@ -7,6 +7,7 @@ class Scanner:
         "and": "AND",
         "else": "ELSE",
         "false": "FALSE",
+        "for": "FOR",
         "if": "IF",
         "let": "LET",
         "nil": "NIL",
