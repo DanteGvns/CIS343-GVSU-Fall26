@@ -1,0 +1,6 @@
+
+let y = 0;
+while (y != 3){
+    show y;
+    y = y + 1;
+}

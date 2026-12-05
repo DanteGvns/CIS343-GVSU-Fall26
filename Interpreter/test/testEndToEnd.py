@@ -64,6 +64,31 @@ class EndToEndTestCase(unittest.TestCase):
         self.assertEqual(self.runNios(userInput=source), expected)
 
 
+    def testIfAndWhile(self):
+        source = (
+            "let n = 2; while (n) { let current = n; show current; n = n - 1; }\n"
+            "while (n) show missing;\n"
+            "if (true) if (false) show missing; else show \"inner\";\n"
+            "if (false) { if (true) show missing; } else show \"outer\";\n"
+        )
+        self.assertEqual(self.runNios(userInput=source), "REPL mode\n2\n1\ninner\nouter\n")
+
+
+    def testControlFlowSyntaxErrors(self):
+        source = (
+            "if (true) let x = 1;\n"
+            "if true) show 1;\n"
+            "while (false show 2;\n"
+        )
+        expected = (
+            "REPL mode\n"
+            "[line 1] Error at 'let': Use braces around a declaration in a statement body.\n"
+            "[line 1] Error at 'true': Expected '(' after 'if'.\n"
+            "[line 1] Error at 'show': Expected ')' after while condition.\n"
+        )
+        self.assertEqual(self.runNios(userInput=source), expected)
+
+
     def testOutputModesStopAtTheirStage(self):
         self.assertEqual(
             self.runNios(("-s",), "1 +\n"),

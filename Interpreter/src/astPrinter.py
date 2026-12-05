@@ -1,7 +1,7 @@
 import json
 
 from expression import Assign, Binary, Group, Literal, Unary, Variable
-from statement import BlockStatement, ExpressionStatement, LetStatement, ShowStatement
+from statement import BlockStatement, ExpressionStatement, IfStatement, LetStatement, ShowStatement, WhileStatement
 
 class AstPrinter:
     def print(self, expression):
@@ -19,6 +19,14 @@ class AstPrinter:
 
         if isinstance(expression, BlockStatement):
             return self.parenthesize("block", *expression.statements)
+
+        if isinstance(expression, IfStatement):
+            if expression.elseBranch is None:
+                return self.parenthesize("if", expression.condition, expression.thenBranch)
+            return self.parenthesize("if", expression.condition, expression.thenBranch, expression.elseBranch)
+
+        if isinstance(expression, WhileStatement):
+            return self.parenthesize("while", expression.condition, expression.body)
 
         if isinstance(expression, Variable):
             return expression.name.raw

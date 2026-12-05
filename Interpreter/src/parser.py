@@ -3,7 +3,9 @@
 #program       -> declaration* EOF ;
 #declaration   -> letDecl | statement ;
 #letDecl       -> "let" LABEL ("=" expression)? ";" ;
-#statement     -> showStmt | block | expressionStmt ;
+#statement     -> ifStmt | whileStmt | showStmt | block | expressionStmt ;
+#ifStmt        -> "if" "(" expression ")" statement ("else" statement)? ;
+#whileStmt     -> "while" "(" expression ")" statement ;
 #showStmt      -> "show" expression ";" ;
 #block         -> "{" declaration* "}" ;
 #expressionStmt -> expression ";" ;
@@ -21,7 +23,7 @@
 #operators at the same binary level group from left to right, like (8 - 3) - 1
 
 from expression import Assign, Binary, Group, Literal, Unary, Variable
-from statement import BlockStatement, ExpressionStatement, LetStatement, ShowStatement
+from statement import BlockStatement, ExpressionStatement, IfStatement, LetStatement, ShowStatement, WhileStatement
 
 class ParseError(Exception):
     #separate error type so we can catch parser errors in main
@@ -65,7 +67,7 @@ class Parser:
             if self.checkSymbols("LEFT_BRACE", "RIGHT_BRACE"):
                 return
 
-            if token.type == "KEYWORD" and token.keyword in ("SHOW", "LET"):
+            if token.type == "KEYWORD" and token.keyword in ("SHOW", "LET", "IF", "WHILE"):
                 return
 
             self.advance()
@@ -74,9 +76,7 @@ class Parser:
                 return
 
     def declaration(self):
-        token = self.peek()
-        if token.type == "KEYWORD" and token.keyword == "LET":
-            self.advance()
+        if self.matchKeyword("LET"):
             return self.letDeclaration()
         return self.statement()
 
@@ -94,11 +94,22 @@ class Parser:
         return LetStatement(name, initializer)
 
     def statement(self):
-        token = self.peek()
+        if self.matchKeyword("IF"):
+            condition = self.condition("if")
+            thenBranch = self.statement()
+            elseBranch = self.statement() if self.matchKeyword("ELSE") else None
+            return IfStatement(condition, thenBranch, elseBranch)
 
-        if token.type == "KEYWORD" and token.keyword == "SHOW":
-            self.advance()
+        if self.matchKeyword("WHILE"):
+            condition = self.condition("while")
+            return WhileStatement(condition, self.statement())
+
+        if self.matchKeyword("SHOW"):
             return self.showStatement()
+
+        token = self.peek()
+        if token.type == "KEYWORD" and token.keyword == "LET":
+            raise self.error("Use braces around a declaration in a statement body.")
 
         if self.matchSymbols("LEFT_BRACE"):
             statements = self.parseStatements(inBlock=True)
@@ -107,6 +118,14 @@ class Parser:
             return BlockStatement(statements)
 
         return self.expressionStatement()
+
+    def condition(self, keyword):
+        if not self.matchSymbols("LEFT_PAREN"):
+            raise self.error(f"Expected '(' after '{keyword}'.")
+        condition = self.expression()
+        if not self.matchSymbols("RIGHT_PAREN"):
+            raise self.error(f"Expected ')' after {keyword} condition.")
+        return condition
 
     def showStatement(self):
         expression = self.expression()
@@ -239,6 +258,14 @@ class Parser:
 
         #catch anything that can't start an expression, including EOF if an operand is missing
         raise self.error("Expected an expression.")
+
+
+    def matchKeyword(self, keyword):
+        token = self.peek()
+        if token.type == "KEYWORD" and token.keyword == keyword:
+            self.advance()
+            return True
+        return False
 
 
     def matchSymbols(self, *symbolTypes):

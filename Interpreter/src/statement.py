@@ -21,3 +21,16 @@ class LetStatement(Statement):
 class BlockStatement(Statement):
     def __init__(self, statements):
         self.statements = statements
+
+
+class IfStatement(Statement):
+    def __init__(self, condition, thenBranch, elseBranch):
+        self.condition = condition
+        self.thenBranch = thenBranch
+        self.elseBranch = elseBranch
+
+
+class WhileStatement(Statement):
+    def __init__(self, condition, body):
+        self.condition = condition
+        self.body = body

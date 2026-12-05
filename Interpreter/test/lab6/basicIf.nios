@@ -1,0 +1,9 @@
+let x = 3;
+let y = 2;
+
+
+if (x > y) {
+    show "x > y";
+} else {
+    show "x !> y";
+}

@@ -1,6 +1,6 @@
 from astPrinter import AstPrinter
 from expression import Assign, Binary, Group, Literal, Unary, Variable
-from statement import BlockStatement, ExpressionStatement, LetStatement, ShowStatement
+from statement import BlockStatement, ExpressionStatement, IfStatement, LetStatement, ShowStatement, WhileStatement
 
 class EvaluationError(Exception):
     #lets nios print evaluation errors without a Python traceback
@@ -37,6 +37,16 @@ class Evaluator:
             if statement.initializer is not None:
                 value = self.evaluate(statement.initializer)
             scope[name.raw] = value
+
+        elif isinstance(statement, IfStatement):
+            if is_truthy(self.evaluate(statement.condition)):
+                self.execute(statement.thenBranch)
+            elif statement.elseBranch is not None:
+                self.execute(statement.elseBranch)
+
+        elif isinstance(statement, WhileStatement):
+            while is_truthy(self.evaluate(statement.condition)):
+                self.execute(statement.body)
 
         elif isinstance(statement, BlockStatement):
             self.scopes.append({})
