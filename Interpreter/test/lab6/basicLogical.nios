@@ -1,0 +1,9 @@
+let x = 85;
+let y = true;
+show x >= 80 and x < 90 or extraCredit;
+
+if (x > 80 or y == false) {
+    show "yippe";
+} else {
+    show "broken";
+}

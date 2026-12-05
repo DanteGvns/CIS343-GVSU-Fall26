@@ -24,6 +24,10 @@ class Binary(Expression):
         self.right = right
 
 
+class Logical(Binary):
+    #A binary expression that can skip its right operand.
+    pass
+
 class Group(Expression):
     #keep grouping in the tree so the printer can show the hierarchy
     def __init__(self, expression):

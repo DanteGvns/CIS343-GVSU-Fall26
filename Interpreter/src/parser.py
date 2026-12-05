@@ -12,7 +12,9 @@
 #expressionStmt -> expression ";" ;
 #expression -> comma ;
 #comma      -> assignment ( "," assignment )* ;
-#assignment -> equality ( "=" assignment )? ; only a LABEL can go before "="
+#assignment -> logicalOr ( "=" assignment )? ; only a LABEL can go before "="
+#logicalOr  -> logicalAnd ( "or" logicalAnd )* ;
+#logicalAnd -> equality ( "and" equality )* ;
 #equality   -> comparison ( ("==" | "!=") comparison )* ;
 #comparison -> term ( (">" | ">=" | "<" | "<=") term )* ;
 #term       -> factor ( ("+" | "-") factor )* ;
@@ -23,7 +25,7 @@
 
 #operators at the same binary level group from left to right, like (8 - 3) - 1
 
-from expression import Assign, Binary, Group, Literal, Unary, Variable
+from expression import Assign, Binary, Group, Literal, Logical, Unary, Variable
 from statement import BlockStatement, ExpressionStatement, IfStatement, LetStatement, ShowStatement, WhileStatement
 
 class ParseError(Exception):
@@ -196,7 +198,7 @@ class Parser:
 
 
     def assignment(self):
-        expression = self.equality()
+        expression = self.logicalOr()
         if self.matchSymbols("EQUAL"):
             operator = self.previous()
             #recurse on the right so a = b = 3 assigns b before a
@@ -204,6 +206,24 @@ class Parser:
             if not isinstance(expression, Variable):
                 raise self.error("Invalid assignment target.", operator)
             return Assign(expression.name, value)
+        return expression
+
+
+    def logicalOr(self):
+        expression = self.logicalAnd()
+        while self.matchKeyword("OR"):
+            operator = self.previous()
+            right = self.logicalAnd()
+            expression = Logical(expression, operator, right)
+        return expression
+
+
+    def logicalAnd(self):
+        expression = self.equality()
+        while self.matchKeyword("AND"):
+            operator = self.previous()
+            right = self.equality()
+            expression = Logical(expression, operator, right)
         return expression
 
 

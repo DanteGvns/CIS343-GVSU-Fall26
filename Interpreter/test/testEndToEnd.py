@@ -101,6 +101,16 @@ class EndToEndTestCase(unittest.TestCase):
         self.assertEqual(self.runNios(userInput=source), expected)
 
 
+    def testLogicalOperators(self):
+        source = (
+            "show true or false and missing;\n"
+            "show 0 and missing;\n"
+            "let result; result = nil or 2 == 2 and \"ready\"; show result;\n"
+            "show \"\" or missing;\n"
+        )
+        self.assertEqual(self.runNios(userInput=source), "REPL mode\ntrue\n0\nready\n\n")
+
+
     def testControlFlowSyntaxErrors(self):
         source = (
             "if (true) let x = 1;\n"

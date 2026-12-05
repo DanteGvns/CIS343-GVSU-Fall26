@@ -1,5 +1,5 @@
 from astPrinter import AstPrinter
-from expression import Assign, Binary, Group, Literal, Unary, Variable
+from expression import Assign, Binary, Group, Literal, Logical, Unary, Variable
 from statement import BlockStatement, ExpressionStatement, IfStatement, LetStatement, ShowStatement, WhileStatement
 
 class EvaluationError(Exception):
@@ -90,6 +90,12 @@ class Evaluator:
                 value = -operand
             else:
                 raise self.error(operator, "Unsupported operator.")
+
+        elif isinstance(expression, Logical):
+            value = self.evaluate(expression.left)
+            keyword = expression.operator.keyword
+            if (keyword == "AND" and is_truthy(value)) or (keyword == "OR" and not is_truthy(value)):
+                value = self.evaluate(expression.right)
 
         elif isinstance(expression, Binary):
             #post order: finish both sides before applying this operator
