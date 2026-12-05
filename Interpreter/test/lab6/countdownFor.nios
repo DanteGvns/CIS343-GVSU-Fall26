@@ -1,0 +1,6 @@
+let remaining = 3;
+for (; remaining > 0;) {
+    show remaining;
+    remaining = remaining - 1;
+}
+show remaining;
