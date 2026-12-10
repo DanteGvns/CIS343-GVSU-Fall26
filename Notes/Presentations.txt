@@ -1,0 +1,3 @@
+what data structure did you use to store your variables?
+what type of function is something like is number? overloaded function???
+can you remove else if {} to so the else stmt is valid?
