@@ -1,0 +1,29 @@
+fx isDivisible(a, b) {
+    while (a >= b) {
+        a = a - b;
+    }
+    return a == 0;
+}
+
+fx isPrime(num) {
+    show num;
+    if (num <= 1) return false;
+    
+    let i = 2;
+    while (i * i <= num) {
+        if (isDivisible(num, i)) {
+            return false;
+        }
+        i = i + 1;
+    }
+
+    return true;
+}
+show isPrime(2);
+show isPrime(1021);
+show isPrime(1023);
+show isPrime(9);
+show isPrime(3.14);
+show isPrime(0);
+show isPrime(-3);
+show isPrime("42");
