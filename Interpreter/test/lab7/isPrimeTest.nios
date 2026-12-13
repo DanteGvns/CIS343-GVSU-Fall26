@@ -6,7 +6,16 @@ fx isDivisible(a, b) {
 }
 
 fx isPrime(num) {
-    show num;
+    let invalidInput = "input must be a positive integer.";
+
+    //this should catch strings, comment it out for a real non-thrown error
+    if (num != nil and num != true and num != false) throw invalidInput;
+
+    // make sure input is a positive whole number
+    if (num <=0 or !isDivisible(num, 1)) throw invalidInput;
+
+
+    //1 is also not prime
     if (num <= 1) return false;
     
     let i = 2;
@@ -19,6 +28,7 @@ fx isPrime(num) {
 
     return true;
 }
+
 show isPrime(2);
 show isPrime(1021);
 show isPrime(1023);
