@@ -56,7 +56,8 @@ class FunctionTestCase(unittest.TestCase):
             "missing();\n"
             "fail();\n"
             "show fail;\n"
-            "fail(3);\n"
+            "fx runFail() { return fail(3); }\n"
+            "runFail();\n"
             "show x;\n"
         ))
         expected = (
@@ -64,6 +65,7 @@ class FunctionTestCase(unittest.TestCase):
             "[line 1] Error at 'missing': Undefined function.\n"
             "[line 1] Error at 'fail': Expected 1 arguments but got 0.\n"
             "[line 1] Error at 'fail': Undefined variable.\n"
+            "[line 1] In call to 'runFail' -> [line 1] In call to 'fail' -> "
             "[line 1] Error at '/': Division by zero.\n"
             "9\n"
         )

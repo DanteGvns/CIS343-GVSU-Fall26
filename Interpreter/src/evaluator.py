@@ -107,6 +107,10 @@ class Evaluator:
                 self.execute(statement)
         except ReturnSignal as result:
             return result.value
+        except EvaluationError as error:
+            raise EvaluationError(
+                f"[line {name.lineNumber}] In call to {name.raw!r} -> {error}"
+            ) from None
         except RecursionError:
             raise self.error(name, "Recursion not allowed in Nios.") from None
         finally:
