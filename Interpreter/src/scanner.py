@@ -15,6 +15,7 @@ class Scanner:
         "or": "OR",
         "return": "RETURN",
         "show": "SHOW",
+        "throw": "THROW",
         "true": "TRUE",
         "while": "WHILE"
     }

@@ -4,12 +4,13 @@
 #functionDecl  -> "fx" LABEL "(" (LABEL ("," LABEL)*)? ")" block ;
 #declaration   -> letDecl | statement ;
 #letDecl       -> "let" LABEL ("=" expression)? ";" ;
-#statement     -> ifStmt | whileStmt | forStmt | showStmt | returnStmt | block | expressionStmt ;
+#statement     -> ifStmt | whileStmt | forStmt | showStmt | returnStmt | throwStmt | block | expressionStmt ;
 #ifStmt        -> "if" "(" expression ")" statement ("else" statement)? ;
 #whileStmt     -> "while" "(" expression ")" statement ;
 #forStmt       -> "for" "(" (letDecl | expressionStmt | ";") expression? ";" expression? ")" statement ;
 #showStmt      -> "show" expression ";" ;
 #returnStmt    -> "return" expression? ";" ; only inside a function
+#throwStmt     -> "throw" expression ";" ; expression must evaluate to a string
 #block         -> "{" declaration* "}" ;
 #expressionStmt -> expression ";" ;
 #expression -> comma ;
@@ -31,7 +32,7 @@
 from expression import Assign, Binary, Call, Group, Literal, Logical, Unary, Variable
 from statement import (
     BlockStatement, ExpressionStatement, FunctionStatement, IfStatement,
-    LetStatement, ReturnStatement, ShowStatement, WhileStatement,
+    LetStatement, ReturnStatement, ShowStatement, ThrowStatement, WhileStatement,
 )
 
 class ParseError(Exception):
@@ -80,7 +81,9 @@ class Parser:
             if self.checkSymbols("LEFT_BRACE", "RIGHT_BRACE"):
                 return
 
-            if token.type == "KEYWORD" and token.keyword in ("SHOW", "LET", "IF", "WHILE", "FOR", "FX", "RETURN"):
+            if token.type == "KEYWORD" and token.keyword in (
+                "SHOW", "LET", "IF", "WHILE", "FOR", "FX", "RETURN", "THROW"
+            ):
                 return
 
             self.advance()
@@ -159,6 +162,9 @@ class Parser:
         if self.matchKeyword("RETURN"):
             return self.returnStatement()
 
+        if self.matchKeyword("THROW"):
+            return self.throwStatement()
+
         if self.matchKeyword("FX"):
             raise self.error("Functions must be declared at the top level.", self.previous())
 
@@ -231,6 +237,13 @@ class Parser:
         if not self.matchSymbols("SEMICOLON"):
             raise self.error("Expected ';' after return.")
         return ReturnStatement(value)
+
+    def throwStatement(self):
+        keyword = self.previous()
+        message = self.expression()
+        if not self.matchSymbols("SEMICOLON"):
+            raise self.error("Expected ';' after throw.")
+        return ThrowStatement(keyword, message)
 
     def expressionStatement(self):
         expression = self.expression()

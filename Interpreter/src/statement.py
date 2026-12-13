@@ -46,3 +46,9 @@ class FunctionStatement(Statement):
 class ReturnStatement(Statement):
     def __init__(self, value):
         self.value = value
+
+
+class ThrowStatement(Statement):
+    def __init__(self, keyword, message):
+        self.keyword = keyword
+        self.message = message

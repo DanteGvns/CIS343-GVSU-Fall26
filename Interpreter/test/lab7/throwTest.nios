@@ -1,0 +1,5 @@
+fx reject(msg) {
+    if (true) throw msg;
+}
+reject("Invalid input.");
+show "unreachable";

@@ -71,6 +71,26 @@ class FunctionTestCase(unittest.TestCase):
         )
         self.assertEqual(output, expected)
 
+    def testThrowStopsFileAndReportsCallSite(self):
+        self.assertEqual(
+            self.runNios(LAB_FOLDER / "throwTest.nios"),
+            "[line 4] In call to 'reject' -> [line 2] Error at 'throw': Invalid input.\n"
+        )
+
+    def testThrowRequiresStringAndReplContinues(self):
+        output = self.runNios(userInput='throw 42;\nthrow "Stop."; show 0;\nshow 1;\n')
+        self.assertEqual(
+            output,
+            "REPL mode\n"
+            "[line 1] Error at 'throw': Throw message must be a string.\n"
+            "[line 1] Error at 'throw': Stop.\n"
+            "1\n"
+        )
+
+    def testSyntaxErrorsPreventThrowFromRunning(self):
+        output = self.runNios(userInput='throw "Not executed."; show ;\n')
+        self.assertEqual(output, "REPL mode\n[line 1] Error at ';': Expected an expression.\n")
+
     def testOutputModes(self):
         source = "fx one() { return 1; }\nshow one();\n"
         tree = "(fx one (params) (block (return 1)))\n"

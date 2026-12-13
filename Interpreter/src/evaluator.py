@@ -2,7 +2,7 @@ from astPrinter import AstPrinter
 from expression import Assign, Binary, Call, Group, Literal, Logical, Unary, Variable
 from statement import (
     BlockStatement, ExpressionStatement, FunctionStatement, IfStatement,
-    LetStatement, ReturnStatement, ShowStatement, WhileStatement,
+    LetStatement, ReturnStatement, ShowStatement, ThrowStatement, WhileStatement,
 )
 
 class EvaluationError(Exception):
@@ -56,6 +56,12 @@ class Evaluator:
         elif isinstance(statement, ReturnStatement):
             value = None if statement.value is None else self.evaluate(statement.value)
             raise ReturnSignal(value)
+
+        elif isinstance(statement, ThrowStatement):
+            message = self.evaluate(statement.message)
+            if not isinstance(message, str):
+                raise self.error(statement.keyword, "Throw message must be a string.")
+            raise self.error(statement.keyword, message)
 
         elif isinstance(statement, IfStatement):
             if is_truthy(self.evaluate(statement.condition)):

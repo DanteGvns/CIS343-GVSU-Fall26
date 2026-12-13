@@ -3,7 +3,7 @@ import json
 from expression import Assign, Binary, Call, Group, Literal, Unary, Variable
 from statement import (
     BlockStatement, ExpressionStatement, FunctionStatement, IfStatement,
-    LetStatement, ReturnStatement, ShowStatement, WhileStatement,
+    LetStatement, ReturnStatement, ShowStatement, ThrowStatement, WhileStatement,
 )
 
 class AstPrinter:
@@ -28,6 +28,9 @@ class AstPrinter:
             if expression.value is None:
                 return self.parenthesize("return")
             return self.parenthesize("return", expression.value)
+
+        if isinstance(expression, ThrowStatement):
+            return self.parenthesize("throw", expression.message)
 
         if isinstance(expression, BlockStatement):
             return self.parenthesize("block", *expression.statements)
