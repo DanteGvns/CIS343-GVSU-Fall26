@@ -10,6 +10,10 @@ class EvaluationError(Exception):
     pass
 
 
+class ThrownError(EvaluationError):
+    pass
+
+
 class ReturnSignal(Exception):
     def __init__(self, value):
         self.value = value
@@ -61,7 +65,7 @@ class Evaluator:
             message = self.evaluate(statement.message)
             if not isinstance(message, str):
                 raise self.error(statement.keyword, "Throw message must be a string.")
-            raise self.error(statement.keyword, message)
+            raise self.error(statement.keyword, message, errorType=ThrownError)
 
         elif isinstance(statement, IfStatement):
             if is_truthy(self.evaluate(statement.condition)):
@@ -114,7 +118,7 @@ class Evaluator:
         except ReturnSignal as result:
             return result.value
         except EvaluationError as error:
-            raise EvaluationError(
+            raise type(error)(
                 f"[line {name.lineNumber}] In call to {name.raw!r} -> {error}"
             ) from None
         except RecursionError:
@@ -211,8 +215,8 @@ class Evaluator:
         return value
 
 
-    def error(self, operator, message):
-        return EvaluationError(
+    def error(self, operator, message, *, errorType=EvaluationError):
+        return errorType(
             f"[line {operator.lineNumber}] Error at {repr(operator.raw)}: {message}"
         )
 

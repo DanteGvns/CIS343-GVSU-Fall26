@@ -2,7 +2,7 @@ import sys
 from scanner import Scanner
 from parser import Parser, ParseError
 from astPrinter import AstPrinter
-from evaluator import EvaluationError, Evaluator, TracePrinter
+from evaluator import EvaluationError, Evaluator, ThrownError, TracePrinter
 
 def main():
     #skip the program name and separate output flags from the file path
@@ -95,7 +95,8 @@ def scanSource(source, showAst=False, parseOnly=False, scanOnly=False, evaluator
             evaluator.execute(statement)
         except EvaluationError as error:
             print(error)
-            return
+            if not isinstance(error, ThrownError):
+                return
         finally:
             if showAst:
                 evaluator.on_step = None

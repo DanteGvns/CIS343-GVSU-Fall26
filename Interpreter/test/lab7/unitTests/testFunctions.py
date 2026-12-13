@@ -71,19 +71,21 @@ class FunctionTestCase(unittest.TestCase):
         )
         self.assertEqual(output, expected)
 
-    def testThrowStopsFileAndReportsCallSite(self):
+    def testThrowSkipsFailedCallsAndContinuesFile(self):
         self.assertEqual(
             self.runNios(LAB_FOLDER / "throwTest.nios"),
-            "[line 4] In call to 'reject' -> [line 2] Error at 'throw': Invalid input.\n"
+            "[line 5] In call to 'reject' -> [line 2] Error at 'throw': Invalid input.\n"
+            "[line 6] In call to 'reject' -> [line 2] Error at 'throw': Still invalid.\n"
+            "continued\n"
         )
 
-    def testThrowRequiresStringAndReplContinues(self):
-        output = self.runNios(userInput='throw 42;\nthrow "Stop."; show 0;\nshow 1;\n')
+    def testOnlyValidThrowsContinueCurrentReplInput(self):
+        output = self.runNios(userInput='throw 42; show 0;\nthrow "Rejected."; show 1;\n')
         self.assertEqual(
             output,
             "REPL mode\n"
             "[line 1] Error at 'throw': Throw message must be a string.\n"
-            "[line 1] Error at 'throw': Stop.\n"
+            "[line 1] Error at 'throw': Rejected.\n"
             "1\n"
         )
 

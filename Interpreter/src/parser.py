@@ -11,6 +11,7 @@
 #showStmt      -> "show" expression ";" ;
 #returnStmt    -> "return" expression? ";" ; only inside a function
 #throwStmt     -> "throw" expression ";" ; expression must evaluate to a string
+#a valid throw ends the current top-level statement, not the whole input
 #block         -> "{" declaration* "}" ;
 #expressionStmt -> expression ";" ;
 #expression -> comma ;

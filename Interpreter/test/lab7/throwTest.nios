@@ -1,5 +1,7 @@
 fx reject(msg) {
     if (true) throw msg;
+    show "unreachable";
 }
 reject("Invalid input.");
-show "unreachable";
+reject("Still invalid.");
+show "continued";
