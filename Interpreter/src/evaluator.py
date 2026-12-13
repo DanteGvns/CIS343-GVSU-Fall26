@@ -65,7 +65,7 @@ class Evaluator:
             message = self.evaluate(statement.message)
             if not isinstance(message, str):
                 raise self.error(statement.keyword, "Throw message must be a string.")
-            raise self.error(statement.keyword, message, errorType=ThrownError)
+            raise ThrownError(f"[line {statement.keyword.lineNumber}] Thrown error: {message}")
 
         elif isinstance(statement, IfStatement):
             if is_truthy(self.evaluate(statement.condition)):
@@ -215,8 +215,8 @@ class Evaluator:
         return value
 
 
-    def error(self, operator, message, *, errorType=EvaluationError):
-        return errorType(
+    def error(self, operator, message):
+        return EvaluationError(
             f"[line {operator.lineNumber}] Error at {repr(operator.raw)}: {message}"
         )
 
