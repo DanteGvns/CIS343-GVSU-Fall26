@@ -34,3 +34,15 @@ class WhileStatement(Statement):
     def __init__(self, condition, body):
         self.condition = condition
         self.body = body
+
+
+class FunctionStatement(Statement):
+    def __init__(self, name, parameters, body):
+        self.name = name
+        self.parameters = parameters
+        self.body = body
+
+
+class ReturnStatement(Statement):
+    def __init__(self, value):
+        self.value = value

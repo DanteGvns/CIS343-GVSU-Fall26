@@ -43,3 +43,9 @@ class Assign(Expression):
     def __init__(self, name, value):
         self.name = name
         self.value = value
+
+
+class Call(Expression):
+    def __init__(self, name, arguments):
+        self.name = name
+        self.arguments = arguments

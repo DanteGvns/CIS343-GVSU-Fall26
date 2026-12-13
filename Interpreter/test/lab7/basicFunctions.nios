@@ -1,0 +1,20 @@
+fx add(a, b) {
+    return a + b;
+}
+
+fx find(target) {
+    for (let i = 0; i < 5; i = i + 1) {
+        if (i == target) return i;
+    }
+}
+
+fx stop() {
+    return;
+    show "unreachable";
+}
+
+show add(2, add(3, 4));
+show add((1, 2), 3);
+show find(3);
+show find(8);
+show stop();

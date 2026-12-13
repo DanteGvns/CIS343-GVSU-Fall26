@@ -1,7 +1,10 @@
 import json
 
-from expression import Assign, Binary, Group, Literal, Unary, Variable
-from statement import BlockStatement, ExpressionStatement, IfStatement, LetStatement, ShowStatement, WhileStatement
+from expression import Assign, Binary, Call, Group, Literal, Unary, Variable
+from statement import (
+    BlockStatement, ExpressionStatement, FunctionStatement, IfStatement,
+    LetStatement, ReturnStatement, ShowStatement, WhileStatement,
+)
 
 class AstPrinter:
     def print(self, expression):
@@ -16,6 +19,15 @@ class AstPrinter:
             if expression.initializer is None:
                 return self.parenthesize(name)
             return self.parenthesize(name, expression.initializer)
+
+        if isinstance(expression, FunctionStatement):
+            parameters = " ".join(["params"] + [parameter.raw for parameter in expression.parameters])
+            return self.parenthesize(f"fx {expression.name.raw} ({parameters})", expression.body)
+
+        if isinstance(expression, ReturnStatement):
+            if expression.value is None:
+                return self.parenthesize("return")
+            return self.parenthesize("return", expression.value)
 
         if isinstance(expression, BlockStatement):
             return self.parenthesize("block", *expression.statements)
@@ -33,6 +45,9 @@ class AstPrinter:
 
         if isinstance(expression, Assign):
             return self.parenthesize("= " + expression.name.raw, expression.value)
+
+        if isinstance(expression, Call):
+            return self.parenthesize("call " + expression.name.raw, *expression.arguments)
 
         #use the operator text instead of the full token output
         if isinstance(expression, Binary):

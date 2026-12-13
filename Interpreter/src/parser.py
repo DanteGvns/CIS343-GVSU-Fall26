@@ -1,13 +1,15 @@
 #nios expression grammar
 #each rule calls the next one to handle higher priority operators first
-#program       -> declaration* EOF ;
+#program       -> (functionDecl | declaration)* EOF ;
+#functionDecl  -> "fx" LABEL "(" (LABEL ("," LABEL)*)? ")" block ;
 #declaration   -> letDecl | statement ;
 #letDecl       -> "let" LABEL ("=" expression)? ";" ;
-#statement     -> ifStmt | whileStmt | forStmt | showStmt | block | expressionStmt ;
+#statement     -> ifStmt | whileStmt | forStmt | showStmt | returnStmt | block | expressionStmt ;
 #ifStmt        -> "if" "(" expression ")" statement ("else" statement)? ;
 #whileStmt     -> "while" "(" expression ")" statement ;
 #forStmt       -> "for" "(" (letDecl | expressionStmt | ";") expression? ";" expression? ")" statement ;
 #showStmt      -> "show" expression ";" ;
+#returnStmt    -> "return" expression? ";" ; only inside a function
 #block         -> "{" declaration* "}" ;
 #expressionStmt -> expression ";" ;
 #expression -> comma ;
@@ -20,13 +22,17 @@
 #term       -> factor ( ("+" | "-") factor )* ;
 #factor     -> unary ( ("*" | "/") unary )* ;
 #unary      -> ("!" | "-") unary | primary ;
-#primary    -> NUMBER | WORD | LABEL | "true" | "false" | "nil"
+#primary    -> NUMBER | WORD | LABEL ("(" arguments? ")")? | "true" | "false" | "nil"
 #            | "(" expression ")" ;
+#arguments  -> assignment ("," assignment)* ;
 
 #operators at the same binary level group from left to right, like (8 - 3) - 1
 
-from expression import Assign, Binary, Group, Literal, Logical, Unary, Variable
-from statement import BlockStatement, ExpressionStatement, IfStatement, LetStatement, ShowStatement, WhileStatement
+from expression import Assign, Binary, Call, Group, Literal, Logical, Unary, Variable
+from statement import (
+    BlockStatement, ExpressionStatement, FunctionStatement, IfStatement,
+    LetStatement, ReturnStatement, ShowStatement, WhileStatement,
+)
 
 class ParseError(Exception):
     #separate error type so we can catch parser errors in main
@@ -38,6 +44,7 @@ class Parser:
         self.tokens = tokens
         self.current = 0
         self.errors = []
+        self.inFunction = False
 
 
     def parse(self):
@@ -55,7 +62,10 @@ class Parser:
                 continue
 
             try:
-                statements.append(self.declaration())
+                if not inBlock and self.matchKeyword("FX"):
+                    statements.append(self.functionDeclaration())
+                else:
+                    statements.append(self.declaration())
             except ParseError as error:
                 self.errors.append(str(error))
                 self.fallbackMode()
@@ -70,7 +80,7 @@ class Parser:
             if self.checkSymbols("LEFT_BRACE", "RIGHT_BRACE"):
                 return
 
-            if token.type == "KEYWORD" and token.keyword in ("SHOW", "LET", "IF", "WHILE", "FOR"):
+            if token.type == "KEYWORD" and token.keyword in ("SHOW", "LET", "IF", "WHILE", "FOR", "FX", "RETURN"):
                 return
 
             self.advance()
@@ -82,6 +92,39 @@ class Parser:
         if self.matchKeyword("LET"):
             return self.letDeclaration()
         return self.statement()
+
+    def functionDeclaration(self):
+        if self.peek().type != "LABEL":
+            raise self.error("Expected a function name.")
+        name = self.advance()
+        if not self.matchSymbols("LEFT_PAREN"):
+            raise self.error("Expected '(' after function name.")
+
+        parameters = []
+        parameterNames = set()
+        if not self.checkSymbols("RIGHT_PAREN"):
+            while True:
+                if self.peek().type != "LABEL":
+                    raise self.error("Expected a parameter name.")
+                parameter = self.advance()
+                if parameter.raw in parameterNames:
+                    self.errors.append(str(self.error("Duplicate parameter name.", parameter)))
+                parameterNames.add(parameter.raw)
+                parameters.append(parameter)
+                if not self.matchSymbols("COMMA"):
+                    break
+
+        if not self.matchSymbols("RIGHT_PAREN"):
+            raise self.error("Expected ')' after parameters.")
+        if not self.matchSymbols("LEFT_BRACE"):
+            raise self.error("Expected '{' before function body.")
+
+        self.inFunction = True
+        try:
+            body = self.block()
+        finally:
+            self.inFunction = False
+        return FunctionStatement(name, parameters, body)
 
     def letDeclaration(self):
         if self.peek().type != "LABEL":
@@ -113,17 +156,26 @@ class Parser:
         if self.matchKeyword("SHOW"):
             return self.showStatement()
 
+        if self.matchKeyword("RETURN"):
+            return self.returnStatement()
+
+        if self.matchKeyword("FX"):
+            raise self.error("Functions must be declared at the top level.", self.previous())
+
         token = self.peek()
         if token.type == "KEYWORD" and token.keyword == "LET":
             raise self.error("Use braces around a declaration in a statement body.")
 
         if self.matchSymbols("LEFT_BRACE"):
-            statements = self.parseStatements(inBlock=True)
-            if not self.matchSymbols("RIGHT_BRACE"):
-                raise self.error("Expected '}' to close block.")
-            return BlockStatement(statements)
+            return self.block()
 
         return self.expressionStatement()
+
+    def block(self):
+        statements = self.parseStatements(inBlock=True)
+        if not self.matchSymbols("RIGHT_BRACE"):
+            raise self.error("Expected '}' to close block.")
+        return BlockStatement(statements)
 
     def condition(self, keyword):
         if not self.matchSymbols("LEFT_PAREN"):
@@ -170,6 +222,15 @@ class Parser:
             raise self.error("Expected ';' after SHOW statement.")
 
         return ShowStatement(expression)
+
+    def returnStatement(self):
+        if not self.inFunction:
+            raise self.error("Can't return outside a function.", self.previous())
+
+        value = None if self.checkSymbols("SEMICOLON") else self.expression()
+        if not self.matchSymbols("SEMICOLON"):
+            raise self.error("Expected ';' after return.")
+        return ReturnStatement(value)
 
     def expressionStatement(self):
         expression = self.expression()
@@ -282,7 +343,10 @@ class Parser:
         token = self.peek()
 
         if token.type == "LABEL":
-            return Variable(self.advance())
+            self.advance()
+            if self.matchSymbols("LEFT_PAREN"):
+                return self.finishCall(token)
+            return Variable(token)
 
         #scanner already got the value for numbers and words
         if token.type in ("NUMBER", "WORD"):
@@ -312,6 +376,19 @@ class Parser:
 
         #catch anything that can't start an expression, including EOF if an operand is missing
         raise self.error("Expected an expression.")
+
+
+    def finishCall(self, name):
+        arguments = []
+        if not self.checkSymbols("RIGHT_PAREN"):
+            while True:
+                #leave ungrouped commas for the argument list
+                arguments.append(self.assignment())
+                if not self.matchSymbols("COMMA"):
+                    break
+        if not self.matchSymbols("RIGHT_PAREN"):
+            raise self.error("Expected ')' after arguments.")
+        return Call(name, arguments)
 
 
     def matchKeyword(self, keyword):

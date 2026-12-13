@@ -8,10 +8,12 @@ class Scanner:
         "else": "ELSE",
         "false": "FALSE",
         "for": "FOR",
+        "fx": "FX",
         "if": "IF",
         "let": "LET",
         "nil": "NIL",
         "or": "OR",
+        "return": "RETURN",
         "show": "SHOW",
         "true": "TRUE",
         "while": "WHILE"

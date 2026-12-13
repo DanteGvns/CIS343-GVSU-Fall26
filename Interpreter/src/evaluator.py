@@ -1,10 +1,18 @@
 from astPrinter import AstPrinter
-from expression import Assign, Binary, Group, Literal, Logical, Unary, Variable
-from statement import BlockStatement, ExpressionStatement, IfStatement, LetStatement, ShowStatement, WhileStatement
+from expression import Assign, Binary, Call, Group, Literal, Logical, Unary, Variable
+from statement import (
+    BlockStatement, ExpressionStatement, FunctionStatement, IfStatement,
+    LetStatement, ReturnStatement, ShowStatement, WhileStatement,
+)
 
 class EvaluationError(Exception):
     #lets nios print evaluation errors without a Python traceback
     pass
+
+
+class ReturnSignal(Exception):
+    def __init__(self, value):
+        self.value = value
 
 
 def is_truthy(value):
@@ -16,6 +24,7 @@ class Evaluator:
     def __init__(self, on_step=None):
         self.on_step = on_step
         self.scopes = [{}]
+        self.functions = {}
 
     def execute(self, statement):
         if isinstance(statement, ExpressionStatement):
@@ -37,6 +46,16 @@ class Evaluator:
             if statement.initializer is not None:
                 value = self.evaluate(statement.initializer)
             scope[name.raw] = value
+
+        elif isinstance(statement, FunctionStatement):
+            name = statement.name
+            if name.raw in self.functions:
+                raise self.error(name, "Function already declared.")
+            self.functions[name.raw] = statement
+
+        elif isinstance(statement, ReturnStatement):
+            value = None if statement.value is None else self.evaluate(statement.value)
+            raise ReturnSignal(value)
 
         elif isinstance(statement, IfStatement):
             if is_truthy(self.evaluate(statement.condition)):
@@ -65,6 +84,36 @@ class Evaluator:
                 return scope
         raise self.error(name, "Undefined variable.")
 
+    def evaluateCall(self, expression):
+        name = expression.name
+        function = self.functions.get(name.raw)
+        if function is None:
+            raise self.error(name, "Undefined function.")
+        if len(expression.arguments) != len(function.parameters):
+            raise self.error(
+                name,
+                f"Expected {len(function.parameters)} arguments but got {len(expression.arguments)}.",
+            )
+
+        arguments = [self.evaluate(argument) for argument in expression.arguments]
+        localScope = {parameter.raw: value for parameter, value in zip(function.parameters, arguments)}
+        callerScopes = self.scopes
+        callerStep = self.on_step
+        #a top-level function sees globals and its own locals, not its caller's locals
+        self.scopes = [callerScopes[0], localScope]
+        self.on_step = None
+        try:
+            for statement in function.body.statements:
+                self.execute(statement)
+        except ReturnSignal as result:
+            return result.value
+        except RecursionError:
+            raise self.error(name, "Recursion not allowed in Nios.") from None
+        finally:
+            self.scopes = callerScopes
+            self.on_step = callerStep
+        return None
+
     def evaluate(self, expression):
         if isinstance(expression, Literal):
             return expression.value
@@ -78,6 +127,9 @@ class Evaluator:
         elif isinstance(expression, Assign):
             value = self.evaluate(expression.value)
             self.findScope(expression.name)[expression.name.raw] = value
+
+        elif isinstance(expression, Call):
+            value = self.evaluateCall(expression)
 
         elif isinstance(expression, Unary):
             operand = self.evaluate(expression.operand)
