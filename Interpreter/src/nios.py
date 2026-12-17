@@ -7,7 +7,7 @@ from evaluator import EvaluationError, Evaluator, ThrownError, TracePrinter
 def main():
     #skip the program name and separate output flags from the file path
     arguments = sys.argv[1:]
-    showAst = "-a" in arguments
+    showAll = "-a" in arguments
     parseOnly = "-p" in arguments
     scanOnly = "-s" in arguments
     flags = [argument for argument in arguments if argument in ("-a", "-p", "-s")]
@@ -29,17 +29,17 @@ def main():
             #loop always getting user input
             while True:
                 userInput = input()
-                scanSource(userInput, showAst, parseOnly, scanOnly, evaluator)
+                scanSource(userInput, showAll, parseOnly, scanOnly, evaluator)
 
         #exit the program with Ctrl + C
         except (KeyboardInterrupt, EOFError):
             sys.exit(0)
 
     else:
-        scanFile(files[0], showAst, parseOnly, scanOnly)
+        scanFile(files[0], showAll, parseOnly, scanOnly)
 
 
-def scanSource(source, showAst=False, parseOnly=False, scanOnly=False, evaluator=None):
+def scanSource(source, showAll=False, parseOnly=False, scanOnly=False, evaluator=None):
     scanner = Scanner(source)
     tokens = scanner.scanTokens()
 
@@ -74,14 +74,14 @@ def scanSource(source, showAst=False, parseOnly=False, scanOnly=False, evaluator
         return
 
     #show the starting expression and tree before evaluating anything
-    if showAst:
+    if showAll:
         print(source.strip())
 
     if evaluator is None:
         evaluator = Evaluator()
 
     for statement in statements:
-        if showAst:
+        if showAll:
             print(AstPrinter().print(statement))
             trace = TracePrinter()
 
@@ -98,11 +98,11 @@ def scanSource(source, showAst=False, parseOnly=False, scanOnly=False, evaluator
             if not isinstance(error, ThrownError):
                 return
         finally:
-            if showAst:
+            if showAll:
                 evaluator.on_step = None
 
 
-def scanFile(inputFile, showAst=False, parseOnly=False, scanOnly=False):
+def scanFile(inputFile, showAll=False, parseOnly=False, scanOnly=False):
     if not inputFile.endswith(".nios"):
         print("Error: Nios can only read .nios files.")
         return
@@ -111,7 +111,7 @@ def scanFile(inputFile, showAst=False, parseOnly=False, scanOnly=False):
         #match the test files so characters like superscript two are read correctly
         with open(inputFile, "r", encoding="utf-8") as file:
             content = file.read()
-            scanSource(content, showAst, parseOnly, scanOnly)
+            scanSource(content, showAll, parseOnly, scanOnly)
     except FileNotFoundError:
         print("Error: That file does not exist, please check your file path.")
 
