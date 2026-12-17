@@ -16,7 +16,7 @@ fx isPrime(num) {
 
 
     //1 is also not prime
-    if (num <= 1) return false;
+    if (num == 1) return false;
     
     let i = 2;
     while (i * i <= num) {
